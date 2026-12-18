@@ -373,6 +373,16 @@ def observe(pcm: bytes, rate: int = 16000) -> dict:
     e = _embed_float(x, rate)
     if e is None:
         return dict(none, reason="too little speech")
+    return dict(_observe_core(x, e, rate, none), wearer_score=_wearer_score(e))
+
+
+def _wearer_score(e: np.ndarray) -> float | None:
+    """How much this clip sounds like the enrolled wearer (cosine, ~0.5-0.85 for him, ~0.2-0.45 for others)."""
+    ws = [float(e @ d["_vec"]) for d in _load().values() if d.get("role") == "wearer"]
+    return round(max(ws), 3) if ws else None
+
+
+def _observe_core(x, e, rate, none):
     with _store_lock:
         m = _match(e, THRESHOLD)
         if m["id"]:
